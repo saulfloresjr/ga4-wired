@@ -22,22 +22,50 @@ Most websites have GA4 installed but only track **page views** and maybe one or 
 
 ---
 
+## Before You Start
+
+GA4 Wired handles two scenarios:
+
+| Starting Point | What Happens |
+|---------------|-------------|
+| 🆕 **No analytics at all** | The agent runs Phase 0 → installs GA4 → then audits + upgrades |
+| 📊 **GA4 already installed** | The agent skips Phase 0 → audits + upgrades directly |
+
+### What You Need to Do (Can't Be Automated)
+
+These steps require interacting with Google's web UI — the agent will tell you when:
+
+1. **Create a GA4 property** at [analytics.google.com](https://analytics.google.com)
+   - Click Admin → Create → Property
+   - Add a Web data stream → Enter your URL
+   - Copy the **Measurement ID** (format: `G-XXXXXXXXXX`)
+2. **Register custom dimensions** in GA4 Admin → Custom definitions (the agent will tell you exactly which ones)
+3. **Verify events** in GA4 DebugView after deployment
+
+### What the Agent Handles
+
+Everything else — installing the snippet, creating the helper functions, building the tracking hooks, wiring up every interactive element, and verifying the build.
+
+---
+
 ## What's Included
 
 ```
 ga4-wired/
-├── SKILL.md                    # AI agent skill — the full audit + upgrade workflow
+├── .agent/skills/ga4-analytics-audit/
+│   └── SKILL.md                # AI agent skill — the full audit + upgrade workflow
 ├── templates/
 │   ├── analytics-hooks.ts      # React hooks: section tracking, scroll depth, feature interest
 │   ├── analytics-events.ts     # Event tracking functions (framework-agnostic)
 │   └── analytics-config.ts     # Configuration template for custom dimensions
 ├── scripts/
-│   ├── audit.sh                # Shell script to generate an element inventory from a URL
-│   └── register-dimensions.sh  # Interactive script to remind you what to register in GA4
+│   ├── audit.sh                # Shell script to scan your codebase for GA4 coverage
+│   └── register-dimensions.sh  # Checklist of custom dimensions to register in GA4
 ├── examples/
-│   ├── next-js/                # Full Next.js integration example
-│   └── audit-report.md         # Sample audit report
-└── README.md                   # You are here
+│   └── audit-report.md         # Blank audit report template
+├── README.md
+├── LICENSE
+└── .gitignore
 ```
 
 ---
@@ -52,26 +80,28 @@ If you're using an AI coding assistant (Claude Code, Cursor, Windsurf, etc.), dr
 # Copy the skill to your project
 cp -r ga4-wired/.agent/skills/ga4-analytics-audit/ your-project/.agent/skills/
 
-# Or install globally
+# Or install globally (works across all projects)
 cp -r ga4-wired/.agent/skills/ga4-analytics-audit/ ~/.agent/skills/
 ```
 
 Then ask your AI assistant:
 > "Run a GA4 analytics audit on my website and implement tracking for all interactive elements"
 
-The skill will guide the agent through:
-1. 🔍 **Audit** — Inventory every interactive element
-2. 📊 **Gap Analysis** — Compare tracked vs untracked
-3. 🔧 **Implementation** — Generate tracking code
-4. ✅ **Verification** — Build check + event validation
+The skill guides the agent through 6 phases:
+1. 🔧 **Setup** (Phase 0) — Install GA4 if not already present
+2. 🔍 **Audit** (Phase 1) — Inventory every interactive element
+3. 📊 **Gap Analysis** (Phase 2) — Compare tracked vs untracked
+4. 🔧 **Implementation** (Phase 3) — Generate tracking code
+5. ✅ **Verification** (Phase 4) — Build check + event validation
+6. 📐 **Custom Dimensions** (Phase 5) — Register in GA4 Admin
 
 ### Option 2: Manual Implementation
 
-1. **Run the audit checklist** — Use `examples/audit-report.md` as a template
+1. **Run the audit script** — `./scripts/audit.sh ./your-project` to scan coverage
 2. **Copy the hooks** — Drop `templates/analytics-hooks.ts` into your project
 3. **Copy the event functions** — Adapt `templates/analytics-events.ts` to your event names
-4. **Register dimensions** — Run `scripts/register-dimensions.sh` for a reminder checklist
-5. **Wire everything up** — Follow the patterns in `examples/next-js/`
+4. **Register dimensions** — Run `./scripts/register-dimensions.sh` for the checklist
+5. **Wire everything up** — Use `examples/audit-report.md` to track your progress
 
 ---
 

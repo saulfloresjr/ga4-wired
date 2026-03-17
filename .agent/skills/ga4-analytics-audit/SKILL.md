@@ -9,9 +9,171 @@ Systematic workflow to audit a website's GA4 implementation, identify tracking g
 
 ## Prerequisites
 
-- GA4 property already installed on the website (gtag.js or Google Tag Manager)
-- Access to the website's source code
-- GA4 property ID (format: `G-XXXXXXXXXX` or numeric `XXXXXXXXX`)
+Before running this skill, the user needs:
+
+1. **A live or in-development website** — source code accessible locally
+2. **A Google account** — to create/access Google Analytics
+
+The skill will check for and handle these scenarios:
+- ✅ **GA4 already installed** → Skip to Phase 1 (audit)
+- ⚠️ **GA4 not installed** → Guide through Phase 0 (setup)
+
+### What the User Must Do Themselves (Cannot Be Automated)
+
+These steps require the user to interact with Google's web UI:
+
+| Step | Where | Why It Can't Be Automated |
+|------|-------|--------------------------|
+| Create GA4 account/property | [analytics.google.com](https://analytics.google.com) | Requires Google OAuth |
+| Copy the Measurement ID | GA4 Admin → Data streams | Need to read from their dashboard |
+| Register custom dimensions | GA4 Admin → Custom definitions | Phase 5, requires GA4 Admin UI |
+| Verify events in DebugView | GA4 Admin → DebugView | Phase 4, requires GA4 Admin UI |
+
+### What the Agent Can Automate
+
+| Step | How |
+|------|-----|
+| Install gtag.js snippet in the codebase | Code generation |
+| Create `sendGAEvent` helper function | Code generation |
+| Add production-only gating | Code generation |
+| Create tracking hooks | Code generation |
+| Create event functions | Code generation |
+| Wire up all interactive elements | Code editing |
+| Build verification | `npm run build` / `npx next build` |
+
+## Phase 0: GA4 Setup (Skip If Already Installed)
+
+**Check first:** Search the codebase for an existing GA4 installation:
+```bash
+grep -r "G-" --include="*.tsx" --include="*.ts" --include="*.html" --include="*.jsx" .
+grep -r "gtag\|googletagmanager" --include="*.tsx" --include="*.ts" --include="*.html" --include="*.jsx" .
+```
+
+If a Measurement ID (format `G-XXXXXXXXXX`) is found, skip to Phase 1.
+
+### 0.1 Create GA4 Property (User Action)
+
+Tell the user:
+> Go to [analytics.google.com](https://analytics.google.com), click **Admin** → **Create** → **Property**.
+> Name it after your website. Select your timezone and currency.
+> Under **Data streams**, click **Web**, enter your website URL, and copy the **Measurement ID** (format: `G-XXXXXXXXXX`).
+
+### 0.2 Install gtag.js in the Codebase (Agent Action)
+
+**For Next.js (App Router):**
+
+Create `components/GoogleAnalytics.tsx`:
+```tsx
+'use client';
+
+import Script from 'next/script';
+
+const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+
+export function GoogleAnalytics() {
+  if (!GA_MEASUREMENT_ID) return null;
+
+  return (
+    <>
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-analytics" strategy="afterInteractive">
+        {`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '${GA_MEASUREMENT_ID}');
+        `}
+      </Script>
+    </>
+  );
+}
+
+export function sendGAEvent(eventName: string, params: Record<string, unknown> = {}) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', eventName, params);
+  }
+}
+```
+
+Add to `app/layout.tsx`:
+```tsx
+import { GoogleAnalytics } from '@/components/GoogleAnalytics';
+
+// Inside the <body> tag:
+<GoogleAnalytics />
+```
+
+Add to `.env.local`:
+```
+NEXT_PUBLIC_GA_MEASUREMENT_ID=G-XXXXXXXXXX
+```
+
+**For React (Vite / CRA):**
+
+Add to `index.html` inside `<head>`:
+```html
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+```
+
+Create `src/lib/analytics.ts`:
+```typescript
+export function sendGAEvent(eventName: string, params: Record<string, unknown> = {}) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', eventName, params);
+  }
+}
+```
+
+**For plain HTML:**
+
+Add to every page inside `<head>`:
+```html
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-XXXXXXXXXX');
+</script>
+```
+
+### 0.3 Production Gating (Recommended)
+
+To avoid polluting data with localhost traffic, gate event tracking:
+
+```typescript
+function isProduction(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname === 'your-domain.com'
+    || process.env.NODE_ENV === 'production';
+}
+
+export function sendGAEvent(eventName: string, params: Record<string, unknown> = {}) {
+  if (!isProduction()) return;
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', eventName, params);
+  }
+}
+```
+
+### 0.4 Verify Installation
+
+After deploying (or using `?debug_mode=true` locally):
+1. Open the website in Chrome
+2. Open DevTools → Network → filter by `gtag` or `collect`
+3. Reload the page — you should see a request to `google-analytics.com/g/collect`
+4. If no request fires, check that the Measurement ID is correct and the script loaded
+
+Once GA4 is confirmed working, proceed to Phase 1.
 
 ## Phase 1: Audit Current State
 
