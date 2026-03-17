@@ -328,6 +328,38 @@ Or use GA4 DebugView:
 
 ## Phase 5: Register Custom Dimensions in GA4
 
+### Option A: Automated (Recommended)
+
+Use the included setup script to create all custom dimensions programmatically:
+
+```bash
+# Install dependencies (one-time)
+cd ga4-wired && npm install
+
+# Auto-detect your property ID from the codebase
+node scripts/detect-property.mjs /path/to/your/project
+
+# Preview what will be created
+node scripts/setup-dimensions.mjs --property-id=YOUR_PROPERTY_ID --dry-run
+
+# Create all missing dimensions
+node scripts/setup-dimensions.mjs --property-id=YOUR_PROPERTY_ID
+```
+
+**Authentication:** The user needs to authenticate once:
+```bash
+gcloud auth application-default login
+```
+Or set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key file.
+
+The script will:
+1. Check which dimensions already exist
+2. Create only the missing ones
+3. Skip any that fail with "already exists"
+4. Print a summary
+
+### Option B: Manual (If Automated Isn't Available)
+
 Navigate to **GA4 Admin → Data display → Custom definitions** and register each event parameter as a custom dimension.
 
 ### Standard Dimensions to Register
@@ -339,6 +371,8 @@ Navigate to **GA4 Admin → Data display → Custom definitions** and register e
 | Feature Name | `feature` | Event | Feature card interest |
 | Section Name | `section` | Event | Section visibility/dwell |
 | Platform | `platform` | Event | Download target platform |
+| Demo From Tab | `from_tab` | Event | Demo tab switch origin |
+| Demo To Tab | `to_tab` | Event | Demo tab switch destination |
 | Auth Type | `type` | Event | Sign in vs sign up |
 | Plan | `plan` | Event | Pricing plan selected |
 | Price | `price` | Event | Plan price |
@@ -346,8 +380,6 @@ Navigate to **GA4 Admin → Data display → Custom definitions** and register e
 | Link Name | `link_name` | Event | Footer link clicked |
 | Scroll Percent | `percent` | Event | Scroll depth milestone |
 | Dwell Seconds | `dwell_seconds` | Event | Time in section |
-
-Add more as needed for demo-specific or app-specific parameters (`from_tab`, `to_tab`, etc.).
 
 > **Note:** GA4 standard properties allow up to 50 event-scoped custom dimensions. GA4 360 properties allow up to 125.
 
@@ -358,5 +390,6 @@ At the end of the audit, generate a markdown report containing:
 2. **Element inventory** — Full list with tracked/untracked status
 3. **Gap analysis** — Critical, important, nice-to-have
 4. **Implementation changelog** — Files changed, events added
-5. **Custom dimensions** — What was registered
+5. **Custom dimensions** — What was registered (automated or manual)
 6. **Coverage delta** — Before vs after percentage
+

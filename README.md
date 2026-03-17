@@ -29,40 +29,56 @@ GA4 Wired handles two scenarios:
 | Starting Point | What Happens |
 |---------------|-------------|
 | 🆕 **No analytics at all** | The agent runs Phase 0 → installs GA4 → then audits + upgrades |
-| 📊 **GA4 already installed** | The agent skips Phase 0 → audits + upgrades directly |
+| 📊 **GA4 already installed** | The agent auto-detects it → audits + upgrades directly |
 
-### What You Need to Do (Can't Be Automated)
+### The Only Manual Step
 
-These steps require interacting with Google's web UI — the agent will tell you when:
+**If GA4 is not yet installed**, you need to create a GA4 property. This is the *only* thing that can't be automated because it requires Google OAuth through their web UI:
 
-1. **Create a GA4 property** at [analytics.google.com](https://analytics.google.com)
-   - Click Admin → Create → Property
-   - Add a Web data stream → Enter your URL
-   - Copy the **Measurement ID** (format: `G-XXXXXXXXXX`)
-2. **Register custom dimensions** in GA4 Admin → Custom definitions (the agent will tell you exactly which ones)
-3. **Verify events** in GA4 DebugView after deployment
+1. Go to [analytics.google.com](https://analytics.google.com) → Admin → Create → Property
+2. Add a Web data stream → Enter your URL
+3. Copy the **Measurement ID** (format: `G-XXXXXXXXXX`) — give it to the agent
 
-### What the Agent Handles
+**If GA4 is already installed**, you don't need to do anything. The agent and scripts will auto-detect your Measurement ID and property.
 
-Everything else — installing the snippet, creating the helper functions, building the tracking hooks, wiring up every interactive element, and verifying the build.
+### Everything Else Is Automated
 
----
+| Step | How |
+|------|-----|
+| Find your GA4 Measurement ID | `npm run detect -- /path/to/project` |
+| Resolve to GA4 Property ID | Auto via GA4 Admin API |
+| Install GA4 in your code | Agent generates code (Next.js, React, or HTML) |
+| Create tracking hooks & events | Agent generates code |
+| Wire up all interactive elements | Agent edits your code |
+| Build verification | Agent runs `npm run build` |
+| Register custom dimensions | `npm run setup -- --property-id=XXX` |
+
+```bash
+# One-time setup
+git clone https://github.com/saulfloresjr/ga4-wired.git
+cd ga4-wired && npm install
+gcloud auth application-default login  # authenticate with Google
+```
+
 
 ## What's Included
 
 ```
 ga4-wired/
 ├── .agent/skills/ga4-analytics-audit/
-│   └── SKILL.md                # AI agent skill — the full audit + upgrade workflow
+│   └── SKILL.md                    # AI agent skill — 6-phase audit workflow
 ├── templates/
-│   ├── analytics-hooks.ts      # React hooks: section tracking, scroll depth, feature interest
-│   ├── analytics-events.ts     # Event tracking functions (framework-agnostic)
-│   └── analytics-config.ts     # Configuration template for custom dimensions
+│   ├── analytics-hooks.ts          # React hooks: section, scroll, feature
+│   ├── analytics-events.ts         # Event tracking functions
+│   └── analytics-config.ts         # Custom dimensions config
 ├── scripts/
-│   ├── audit.sh                # Shell script to scan your codebase for GA4 coverage
-│   └── register-dimensions.sh  # Checklist of custom dimensions to register in GA4
+│   ├── detect-property.mjs         # Auto-detect GA4 property from codebase
+│   ├── setup-dimensions.mjs        # Create custom dimensions via Admin API
+│   ├── audit.sh                    # Scan codebase for GA4 coverage
+│   └── register-dimensions.sh      # Manual dimension checklist
 ├── examples/
-│   └── audit-report.md         # Blank audit report template
+│   └── audit-report.md             # Blank audit report template
+├── package.json                    # npm scripts + GA4 Admin API dependency
 ├── README.md
 ├── LICENSE
 └── .gitignore

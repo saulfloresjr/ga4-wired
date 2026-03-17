@@ -1,0 +1,22 @@
+{
+  "name": "ga4-wired",
+  "version": "1.0.0",
+  "description": "Zero-to-full GA4 analytics coverage. AI agent skill + React hooks + shell scripts.",
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup-dimensions.mjs",
+    "setup:dry": "node scripts/setup-dimensions.mjs --dry-run",
+    "audit": "bash scripts/audit.sh",
+    "detect": "node scripts/detect-property.mjs"
+  },
+  "keywords": ["ga4", "google-analytics", "analytics", "tracking", "react", "next.js"],
+  "author": "Saul Flores Jr.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saulfloresjr/ga4-wired.git"
+  },
+  "dependencies": {
+    "@google-analytics/admin": "^5.0.0"
+  }
+}
