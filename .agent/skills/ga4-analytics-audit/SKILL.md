@@ -179,7 +179,17 @@ Once GA4 is confirmed working, proceed to Phase 1.
 
 ### 1.1 Identify GA4 Property
 
+**If the `analytics-mcp` MCP server is connected** (recommended — see `docs/mcp-setup.md`):
+- Use `get_account_summaries` to list all GA4 properties the user has access to
+- Use `get_property_details` to get the property configuration (timezone, currency)
+- Use `get_custom_dimensions_and_metrics` to see what's already registered
+- Use `run_report` to pull existing event data and see what's being tracked
+
+**If MCP is not available**, fall back to codebase search:
 - Search the codebase for the GA4 measurement ID: `grep -r "G-" --include="*.tsx" --include="*.ts" --include="*.html" --include="*.jsx"`
+- Or run `node scripts/detect-property.mjs /path/to/project` to auto-detect
+
+In both cases:
 - Identify the `sendGAEvent` or `gtag('event', ...)` helper function
 - Note the production domain check (if any) and opt-out mechanism
 

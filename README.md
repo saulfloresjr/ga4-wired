@@ -67,6 +67,8 @@ gcloud auth application-default login  # authenticate with Google
 ga4-wired/
 ├── .agent/skills/ga4-analytics-audit/
 │   └── SKILL.md                    # AI agent skill — 6-phase audit workflow
+├── docs/
+│   └── mcp-setup.md                # GA4 MCP server setup guide
 ├── templates/
 │   ├── analytics-hooks.ts          # React hooks: section, scroll, feature
 │   ├── analytics-events.ts         # Event tracking functions
@@ -90,7 +92,11 @@ ga4-wired/
 
 ### Option 1: AI Agent Skill (Recommended)
 
-If you're using an AI coding assistant (Claude Code, Cursor, Windsurf, etc.), drop the skill into your project:
+If you're using an AI coding assistant (Claude Code, Cursor, Windsurf, etc.):
+
+**Step 1:** Connect the GA4 MCP server so your agent can query GA4 directly → **[MCP Setup Guide](docs/mcp-setup.md)**
+
+**Step 2:** Drop the skill into your project:
 
 ```bash
 # Copy the skill to your project
@@ -116,8 +122,35 @@ The skill guides the agent through 6 phases:
 1. **Run the audit script** — `./scripts/audit.sh ./your-project` to scan coverage
 2. **Copy the hooks** — Drop `templates/analytics-hooks.ts` into your project
 3. **Copy the event functions** — Adapt `templates/analytics-events.ts` to your event names
-4. **Register dimensions** — Run `./scripts/register-dimensions.sh` for the checklist
+4. **Register dimensions** — Run `npm run setup -- --property-id=XXX` or `./scripts/register-dimensions.sh`
 5. **Wire everything up** — Use `examples/audit-report.md` to track your progress
+
+---
+
+## 🔗 Supercharge with the GA4 MCP Server
+
+The **Google Analytics MCP server** (`analytics-mcp`) gives your AI agent direct access to your GA4 data. Without it, the agent can still audit and implement tracking. With it, the agent becomes **fully autonomous** — no need to open GA4 at all.
+
+| Without MCP | With MCP |
+|------------|---------|
+| You look up your property ID | Agent discovers it via `get_account_summaries` |
+| You check existing dimensions in GA4 UI | Agent reads them via `get_custom_dimensions_and_metrics` |
+| You verify events in DebugView | Agent pulls realtime data via `run_realtime_report` |
+| You build Explore reports manually | Agent runs them via `run_report` |
+
+**Setup takes ~10 minutes** → **[Full MCP Setup Guide](docs/mcp-setup.md)**
+
+Quick version:
+```bash
+# Install the MCP server
+pipx install analytics-mcp
+
+# Authenticate with Google
+gcloud auth application-default login
+
+# Add to your AI client's MCP config (e.g., Cursor, Windsurf, Claude)
+# See docs/mcp-setup.md for your specific client
+```
 
 ---
 
